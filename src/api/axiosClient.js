@@ -2,7 +2,7 @@ import axios from 'axios';
 import { mockApiAdapter } from './mockApiAdapter';
 import { STORAGE_KEYS } from './mockDatabase';
 
-const USE_MOCK_API = import.meta.env.VITE_USE_MOCK_API !== 'false';
+const USE_MOCK_API = import.meta.env.VITE_USE_MOCK_API === 'true';
 
 export function getStoredToken() {
   try {

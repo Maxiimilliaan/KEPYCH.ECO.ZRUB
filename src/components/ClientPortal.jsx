@@ -73,8 +73,8 @@ export default function ClientPortal({ isOpen, onClose, initialOrderId = null, o
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md overflow-y-auto animate-fade-in">
-      <div className="bg-[#18281D] border border-[#C99B63] max-w-5xl w-full rounded-3xl p-6 lg:p-8 shadow-2xl my-8 relative">
+    <div className="fixed inset-0 z-50 flex items-start justify-center p-4 bg-black/85 backdrop-blur-md overflow-y-auto animate-fade-in">
+      <div className="bg-[#18281D] border border-[#C99B63] max-w-5xl w-full rounded-3xl p-6 lg:p-8 shadow-2xl my-4 relative">
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#273E2E] pb-4 mb-5">
           <div>

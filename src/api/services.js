@@ -23,6 +23,10 @@ export const portfolioApi = {
 };
 
 export const authApi = {
+  register: async payload => {
+    const { data } = await axiosClient.post('/auth/register', payload);
+    return data;
+  },
   requestOtp: async identifier => {
     const { data } = await axiosClient.post('/auth/otp/request', { identifier });
     return data;

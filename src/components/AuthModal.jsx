@@ -8,6 +8,10 @@ export default function AuthModal({ isOpen, onClose, onSuccess, hasPendingOrder 
     isLoggingIn,
     loginError,
     resetLoginError,
+    register,
+    isRegistering,
+    registerError,
+    resetRegisterError,
     loginWithDiia,
     isDiiaLoading,
     diiaError,
@@ -17,9 +21,11 @@ export default function AuthModal({ isOpen, onClose, onSuccess, hasPendingOrder 
     otpError,
   } = useAuth();
 
-  const [loginMethod, setLoginMethod] = useState('otp'); // 'otp' | 'pass'
+  const [loginMethod, setLoginMethod] = useState('otp'); // 'otp' | 'pass' | 'register'
   const [identifier, setIdentifier] = useState('maksym.kepych@student.uzhnu.edu.ua');
   const [secret, setSecret] = useState('884210');
+  const [fullName, setFullName] = useState('');
+  const [regPhone, setRegPhone] = useState('+38097');
   const [remember, setRemember] = useState(true);
   const [validationError, setValidationError] = useState('');
   const [otpCooldown, setOtpCooldown] = useState(0);
@@ -35,13 +41,25 @@ export default function AuthModal({ isOpen, onClose, onSuccess, hasPendingOrder 
   if (!isOpen) return null;
 
   const activeError =
-    validationError || loginError?.message || diiaError?.message || otpError?.message || '';
+    validationError ||
+    loginError?.message ||
+    registerError?.message ||
+    diiaError?.message ||
+    otpError?.message ||
+    '';
 
   const handleMethodSwitch = method => {
     setLoginMethod(method);
-    setSecret(method === 'otp' ? otpResult?.demoCode || '884210' : '12345678');
+    if (method === 'otp') {
+      setSecret(otpResult?.demoCode || '884210');
+    } else if (method === 'pass') {
+      setSecret('12345678');
+    } else {
+      setSecret('');
+    }
     setValidationError('');
     resetLoginError();
+    resetRegisterError();
   };
 
   const handleRequestOtp = async () => {
@@ -75,6 +93,34 @@ export default function AuthModal({ isOpen, onClose, onSuccess, hasPendingOrder 
     e.preventDefault();
     setValidationError('');
     resetLoginError();
+    resetRegisterError();
+
+    if (loginMethod === 'register') {
+      if (fullName.trim().length < 2) {
+        setValidationError("Вкажіть повне ім'я (мінімум 2 символи).");
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier.trim())) {
+        setValidationError('Для реєстрації введіть коректну електронну пошту.');
+        return;
+      }
+      if (secret.trim().length < 6) {
+        setValidationError('Пароль має містити щонайменше 6 символів.');
+        return;
+      }
+      try {
+        await register({
+          fullName: fullName.trim(),
+          email: identifier.trim(),
+          phone: regPhone.trim(),
+          password: secret.trim(),
+        });
+        onSuccess();
+      } catch {
+        // handled by registerError
+      }
+      return;
+    }
 
     if (!validateEmailOrPhone(identifier)) {
       setValidationError('Введіть коректний номер телефону або email.');
@@ -100,11 +146,11 @@ export default function AuthModal({ isOpen, onClose, onSuccess, hasPendingOrder 
     }
   };
 
-  const isBusy = isLoggingIn || isDiiaLoading;
+  const isBusy = isLoggingIn || isRegistering || isDiiaLoading;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in">
-      <div className="bg-[#152217] border border-[#C99B63] max-w-md w-full rounded-2xl p-7 shadow-2xl relative">
+      <div className="bg-[#152217] border border-[#C99B63] max-w-md w-full rounded-2xl p-7 shadow-2xl relative max-h-[95vh] overflow-y-auto">
         <button
           onClick={onClose}
           disabled={isBusy}
@@ -116,12 +162,14 @@ export default function AuthModal({ isOpen, onClose, onSuccess, hasPendingOrder 
 
         <div className="text-center mb-5">
           <div className="inline-block bg-[#1A2C1F] border border-[#C99B63]/40 text-[#C99B63] text-[10px] font-bold px-3 py-1 rounded-full uppercase mb-2">
-            Кабінет замовника KEPYCH
+            Кабінет замовника KEPYCH • Express JWT API
           </div>
-          <h3 className="text-2xl font-extrabold text-white">Авторизація</h3>
+          <h3 className="text-2xl font-extrabold text-white">
+            {loginMethod === 'register' ? 'Реєстрація клієнта' : 'Авторизація'}
+          </h3>
           <p className="text-xs text-gray-400 mt-1">
             {hasPendingOrder
-              ? 'Увійдіть, щоб зберегти ваш кошторис та отримати договір підряду'
+              ? 'Увійдіть або зареєструйтесь, щоб зберегти ваш кошторис на сервері'
               : 'Доступ до кошторису, статусу виготовлення зрубу та live-камер'}
           </p>
         </div>
@@ -140,34 +188,45 @@ export default function AuthModal({ isOpen, onClose, onSuccess, hasPendingOrder 
         <div className="flex items-center my-4">
           <div className="flex-1 border-t border-[#273E2E]"></div>
           <span className="px-3 text-[10px] text-gray-400 uppercase font-bold tracking-wider">
-            або за номером телефону / email
+            або через Express API
           </span>
           <div className="flex-1 border-t border-[#273E2E]"></div>
         </div>
 
-        {/* Method Switcher */}
-        <div className="grid grid-cols-2 gap-2 mb-4 bg-[#121E15] p-1 rounded-xl border border-[#273E2E]">
+        {/* Method Switcher (3 tabs: OTP | Password | Register) */}
+        <div className="grid grid-cols-3 gap-1.5 mb-4 bg-[#121E15] p-1 rounded-xl border border-[#273E2E]">
           <button
             type="button"
             onClick={() => handleMethodSwitch('otp')}
-            className={`py-1.5 rounded-lg text-xs font-semibold transition-all ${
+            className={`py-1.5 rounded-lg text-[11px] font-semibold transition-all ${
               loginMethod === 'otp'
                 ? 'bg-[#C99B63] text-[#121E15]'
                 : 'text-gray-400 hover:text-white'
             }`}
           >
-            Одноразовий SMS/Telegram код
+            OTP код
           </button>
           <button
             type="button"
             onClick={() => handleMethodSwitch('pass')}
-            className={`py-1.5 rounded-lg text-xs font-semibold transition-all ${
+            className={`py-1.5 rounded-lg text-[11px] font-semibold transition-all ${
               loginMethod === 'pass'
                 ? 'bg-[#C99B63] text-[#121E15]'
                 : 'text-gray-400 hover:text-white'
             }`}
           >
-            Пароль клієнта
+            Пароль
+          </button>
+          <button
+            type="button"
+            onClick={() => handleMethodSwitch('register')}
+            className={`py-1.5 rounded-lg text-[11px] font-semibold transition-all ${
+              loginMethod === 'register'
+                ? 'bg-[#C99B63] text-[#121E15]'
+                : 'text-gray-400 hover:text-white'
+            }`}
+          >
+            Реєстрація
           </button>
         </div>
 
@@ -184,10 +243,44 @@ export default function AuthModal({ isOpen, onClose, onSuccess, hasPendingOrder 
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-3.5">
+          {loginMethod === 'register' && (
+            <>
+              <div>
+                <label className="block text-xs font-medium text-gray-300 mb-1">
+                  Прізвище та ім'я:
+                </label>
+                <input
+                  type="text"
+                  value={fullName}
+                  onChange={e => {
+                    setFullName(e.target.value);
+                    setValidationError('');
+                  }}
+                  className="w-full bg-[#121E15] border border-[#273E2E] rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#C99B63]"
+                  placeholder="Іван Карпенко"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-300 mb-1">
+                  Номер телефону:
+                </label>
+                <input
+                  type="tel"
+                  value={regPhone}
+                  onChange={e => setRegPhone(e.target.value)}
+                  className="w-full bg-[#121E15] border border-[#273E2E] rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#C99B63]"
+                  placeholder="+380971234567"
+                />
+              </div>
+            </>
+          )}
+
           <div>
-            <label className="block text-xs font-medium text-gray-300 mb-1.5">
-              Номер телефону або університетський email:
+            <label className="block text-xs font-medium text-gray-300 mb-1">
+              {loginMethod === 'register'
+                ? 'Електронна пошта:'
+                : 'Номер телефону або університетський email:'}
             </label>
             <input
               type="text"
@@ -197,16 +290,22 @@ export default function AuthModal({ isOpen, onClose, onSuccess, hasPendingOrder 
                 setValidationError('');
               }}
               className="w-full bg-[#121E15] border border-[#273E2E] rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#C99B63]"
-              placeholder="+380... або student@uzhnu.edu.ua"
+              placeholder={
+                loginMethod === 'register'
+                  ? 'client@uzhnu.edu.ua'
+                  : '+380... або student@uzhnu.edu.ua'
+              }
             />
           </div>
 
           <div>
-            <div className="flex items-center justify-between mb-1.5">
+            <div className="flex items-center justify-between mb-1">
               <label className="block text-xs font-medium text-gray-300">
                 {loginMethod === 'otp'
                   ? 'Одноразовий 6-значний код підтвердження:'
-                  : 'Пароль доступу:'}
+                  : loginMethod === 'register'
+                    ? 'Створіть пароль (мін. 6 символів):'
+                    : 'Пароль доступу:'}
               </label>
               {loginMethod === 'otp' && (
                 <button
@@ -235,36 +334,44 @@ export default function AuthModal({ isOpen, onClose, onSuccess, hasPendingOrder 
             />
           </div>
 
-          <div className="flex items-center justify-between text-xs text-gray-400 pt-1">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={remember}
-                onChange={e => setRemember(e.target.checked)}
-                className="accent-[#C99B63]"
-              />
-              <span>Запам'ятати сесію</span>
-            </label>
-            <button
-              type="button"
-              onClick={() => handleMethodSwitch(loginMethod === 'otp' ? 'pass' : 'otp')}
-              className="text-[#C99B63] hover:underline cursor-pointer bg-transparent border-none p-0 text-xs"
-            >
-              {loginMethod === 'otp' ? 'Вхід за паролем' : 'OTP через Telegram?'}
-            </button>
-          </div>
+          {loginMethod !== 'register' && (
+            <div className="flex items-center justify-between text-xs text-gray-400 pt-1">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={remember}
+                  onChange={e => setRemember(e.target.checked)}
+                  className="accent-[#C99B63]"
+                />
+                <span>Запам'ятати сесію</span>
+              </label>
+              <button
+                type="button"
+                onClick={() => handleMethodSwitch(loginMethod === 'otp' ? 'pass' : 'otp')}
+                className="text-[#C99B63] hover:underline cursor-pointer bg-transparent border-none p-0 text-xs"
+              >
+                {loginMethod === 'otp' ? 'Вхід за паролем' : 'OTP через Telegram?'}
+              </button>
+            </div>
+          )}
 
           <button
             type="submit"
             disabled={isBusy}
             className="w-full bg-[#C99B63] text-[#121E15] font-extrabold py-3 rounded-xl text-sm hover:bg-[#b0824b] disabled:opacity-60 transition-all mt-2 shadow-lg shadow-[#C99B63]/25"
           >
-            {isLoggingIn ? 'Авторизація (JWT)...' : 'Увійти в кабінет замовника'}
+            {loginMethod === 'register'
+              ? isRegistering
+                ? 'Створення акаунта (bcrypt)...'
+                : 'Зареєструватися та увійти'
+              : isLoggingIn
+                ? 'Перевірка на сервері Express...'
+                : 'Увійти в кабінет замовника'}
           </button>
         </form>
 
-        <div className="text-center text-[10px] text-gray-400 border-t border-[#273E2E] pt-4 mt-6">
-          🔒 256-бітне SSL шифрування • Захищений сесійний JWT-токен (Axios Interceptor)
+        <div className="text-center text-[10px] text-gray-400 border-t border-[#273E2E] pt-4 mt-5">
+          🔒 Node.js / Express API • bcrypt хешування • Підписаний HS256 JWT-токен
         </div>
       </div>
     </div>

@@ -18,6 +18,6 @@ describe('KEPYCH ECO ZRUB E2E Pricing Quiz & Authentication Flow', () => {
     cy.contains('Увійти в кабінет').click();
     cy.contains('Авторизація').should('be.visible');
     cy.contains('Увійти в кабінет замовника').click();
-    cy.contains('Замовлення #ZR-8842').should('be.visible');
+    cy.contains(/Замовлення #ZR-/).should('be.visible');
   });
 });
