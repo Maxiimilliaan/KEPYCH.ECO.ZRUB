@@ -1,5 +1,6 @@
 describe('KEPYCH ECO ZRUB E2E Navigation & Core Flow', () => {
   beforeEach(() => {
+    cy.clearLocalStorage();
     cy.visit('/');
   });
 
@@ -15,8 +16,10 @@ describe('KEPYCH ECO ZRUB E2E Navigation & Core Flow', () => {
     cy.get('#quiz').should('be.visible');
   });
 
-  it('opens and closes client portal modal window', () => {
+  it('protects client portal via auth modal and opens/closes portal after sign-in', () => {
     cy.contains('Кабінет замовника (LIVE)').click();
+    cy.contains('Авторизація').should('be.visible');
+    cy.contains('Увійти в кабінет замовника').click();
     cy.contains('Замовлення #ZR-8842').should('be.visible');
     cy.contains('Live Cam #02 (1080p)').should('be.visible');
     cy.contains('Закрити панель').click();

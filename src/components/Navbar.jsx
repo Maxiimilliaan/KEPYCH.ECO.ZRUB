@@ -1,18 +1,23 @@
 import React, { useState } from 'react';
 
-export default function Navbar({ onOpenAuth, onOpenPortal }) {
+export default function Navbar({
+  onOpenAuth,
+  onOpenPortal,
+  onLogout,
+  user,
+  isAuthenticated,
+  favoritesCount = 0,
+}) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [currentLang, setCurrentLang] = useState('UA');
   const [langDropdownOpen, setLangDropdownOpen] = useState(false);
 
+  const shortName = user?.fullName ? user.fullName.split(' ').slice(0, 2).join(' ') : 'Кабінет';
+
   return (
     <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-[#1e3322]/10 shadow-[0_2px_12px_rgba(30,51,34,0.04)] transition-all">
-      {/* 
-        Fluid responsive container with balanced, proportional left and right padding (px-6 sm:px-8 lg:px-12 xl:px-16)
-        Eliminates the giant empty gap on the left while giving the right action buttons breathing room.
-      */}
       <div className="w-full px-4 sm:px-8 lg:px-10 xl:px-14 h-18 sm:h-20 flex items-center justify-between gap-4">
-        {/* Brand Logo - Aligned to the left with balanced margin */}
+        {/* Brand Logo */}
         <a
           href="#"
           className="flex items-center gap-2.5 text-[#1e3322] hover:opacity-90 transition-opacity shrink-0 group"
@@ -34,13 +39,18 @@ export default function Navbar({ onOpenAuth, onOpenPortal }) {
           </span>
         </a>
 
-        {/* Main Desktop Navigation - Balanced & Centered */}
+        {/* Main Desktop Navigation */}
         <nav className="hidden lg:flex items-center gap-5 xl:gap-7 text-[14.5px] font-semibold text-[#1e3322]">
           <a
             href="#catalog"
-            className="whitespace-nowrap hover:text-[#c99b63] transition-colors relative py-1"
+            className="whitespace-nowrap hover:text-[#c99b63] transition-colors relative py-1 flex items-center gap-1.5"
           >
-            Каталог
+            <span>Каталог</span>
+            {favoritesCount > 0 && (
+              <span className="bg-[#c99b63] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full leading-none">
+                ♥ {favoritesCount}
+              </span>
+            )}
           </a>
           <a
             href="#advantages"
@@ -75,7 +85,7 @@ export default function Navbar({ onOpenAuth, onOpenPortal }) {
           </a>
         </nav>
 
-        {/* Right Actions Cluster - Balanced Spacing, No Overflow */}
+        {/* Right Actions Cluster */}
         <div className="flex items-center gap-2.5 sm:gap-3.5 shrink-0">
           {/* Language Switcher Capsule */}
           <div className="relative">
@@ -131,17 +141,30 @@ export default function Navbar({ onOpenAuth, onOpenPortal }) {
             onClick={onOpenPortal}
             className="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-[#1e3322] bg-[#f9f8f5] hover:bg-[#c99b63]/15 border border-[#1e3322]/15 px-3 py-2 rounded-xl whitespace-nowrap transition-all shadow-2xs"
           >
-            <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
-            <span>Кабінет замовника (LIVE)</span>
+            <span
+              className={`w-2 h-2 rounded-full ${
+                isAuthenticated ? 'bg-[#2ecc71]' : 'bg-red-500 animate-pulse'
+              }`}
+            ></span>
+            <span>{isAuthenticated ? shortName : 'Кабінет замовника (LIVE)'}</span>
           </button>
 
-          {/* Quick Client Sign-In Link */}
-          <button
-            onClick={onOpenAuth}
-            className="hidden xl:inline-flex text-xs font-bold text-[#606a62] hover:text-[#1e3322] whitespace-nowrap transition-colors"
-          >
-            Увійти в кабінет
-          </button>
+          {/* Auth Action */}
+          {isAuthenticated ? (
+            <button
+              onClick={onLogout}
+              className="hidden xl:inline-flex text-xs font-bold text-red-700 hover:text-red-900 whitespace-nowrap transition-colors"
+            >
+              Вийти
+            </button>
+          ) : (
+            <button
+              onClick={onOpenAuth}
+              className="hidden xl:inline-flex text-xs font-bold text-[#606a62] hover:text-[#1e3322] whitespace-nowrap transition-colors"
+            >
+              Увійти в кабінет
+            </button>
+          )}
 
           {/* Direct Phone Link */}
           <a
@@ -196,7 +219,7 @@ export default function Navbar({ onOpenAuth, onOpenPortal }) {
               onClick={() => setMobileMenuOpen(false)}
               className="p-3 rounded-xl bg-[#f9f8f5] border border-[#1e3322]/10 text-center text-[#1e3322]"
             >
-              🏡 Каталог
+              🏡 Каталог {favoritesCount > 0 ? `(♥ ${favoritesCount})` : ''}
             </a>
             <a
               href="#quiz"
@@ -243,19 +266,35 @@ export default function Navbar({ onOpenAuth, onOpenPortal }) {
               }}
               className="w-full py-3 bg-[#1e3322] hover:bg-[#121e15] text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 shadow-sm transition-colors"
             >
-              <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
-              <span>Кабінет замовника (LIVE)</span>
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  isAuthenticated ? 'bg-[#2ecc71]' : 'bg-red-500 animate-pulse'
+                }`}
+              ></span>
+              <span>{isAuthenticated ? shortName : 'Кабінет замовника (LIVE)'}</span>
             </button>
 
-            <button
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onOpenAuth();
-              }}
-              className="w-full py-2.5 bg-[#f9f8f5] border border-[#1e3322]/15 hover:border-[#c99b63] text-[#1e3322] text-xs font-bold rounded-xl transition-colors"
-            >
-              Увійти в кабінет
-            </button>
+            {isAuthenticated ? (
+              <button
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onLogout();
+                }}
+                className="w-full py-2.5 bg-red-50 border border-red-200 text-red-700 text-xs font-bold rounded-xl transition-colors"
+              >
+                Вийти з кабінету
+              </button>
+            ) : (
+              <button
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onOpenAuth();
+                }}
+                className="w-full py-2.5 bg-[#f9f8f5] border border-[#1e3322]/15 hover:border-[#c99b63] text-[#1e3322] text-xs font-bold rounded-xl transition-colors"
+              >
+                Увійти в кабінет
+              </button>
+            )}
 
             <a
               href="tel:+380974004463"
