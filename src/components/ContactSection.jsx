@@ -1,19 +1,50 @@
 import React, { useState } from 'react';
+import { useConsultation } from '../hooks';
+import { validateUkrainianPhone } from '../services/pricingEngine';
 
 export default function ContactSection() {
+  const consultationMutation = useConsultation();
+
   const [formState, setFormState] = useState({
     name: '',
     phone: '',
     structureType: 'Альтанка з дикого зрубу',
     message: '',
   });
-  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [validationError, setValidationError] = useState('');
 
-  const handleSubmit = e => {
+  const handleSubmit = async e => {
     e.preventDefault();
-    if (!formState.name.trim() || !formState.phone.trim()) return;
-    setIsSubmitted(true);
+    setValidationError('');
+
+    if (formState.name.trim().length < 2) {
+      setValidationError("Вкажіть ваше ім'я (мінімум 2 символи).");
+      return;
+    }
+    if (!validateUkrainianPhone(formState.phone)) {
+      setValidationError('Введіть коректний номер телефону у форматі +38 (0XX) XXX-XX-XX.');
+      return;
+    }
+
+    try {
+      await consultationMutation.mutateAsync(formState);
+    } catch {
+      // handled by consultationMutation.error
+    }
   };
+
+  const handleReset = () => {
+    consultationMutation.reset();
+    setFormState({
+      name: '',
+      phone: '',
+      structureType: 'Альтанка з дикого зрубу',
+      message: '',
+    });
+  };
+
+  const errorMessage = validationError || consultationMutation.error?.message || '';
+  const createdRequest = consultationMutation.data;
 
   return (
     <section
@@ -105,19 +136,25 @@ export default function ContactSection() {
 
           {/* Right Column: White Form Card */}
           <div className="bg-white rounded-2xl p-8 sm:p-10 shadow-2xl text-[#1f2721] border border-[#1e3322]/5">
-            {isSubmitted ? (
-              <div className="text-center py-10 space-y-4">
+            {consultationMutation.isSuccess && createdRequest ? (
+              <div className="text-center py-8 space-y-4">
                 <div className="w-16 h-16 rounded-full bg-[#2ecc71]/20 border border-[#2ecc71] text-[#2ecc71] text-3xl flex items-center justify-center mx-auto">
                   ✓
                 </div>
-                <h3 className="text-2xl font-bold text-[#1e3322]">Дякуємо за вашу заявку!</h3>
+                <div className="inline-block bg-[#f9f8f5] border border-[#c99b63]/40 text-[#c99b63] text-xs font-mono font-bold px-3 py-1 rounded-full">
+                  Заявка #{createdRequest.id} • {createdRequest.createdAt}
+                </div>
+                <h3 className="text-2xl font-bold text-[#1e3322]">
+                  Дякуємо, {createdRequest.name}!
+                </h3>
                 <p className="text-sm text-[#5e6c62] max-w-sm mx-auto leading-relaxed">
-                  Наш головний технолог зв’яжеться з вами за номером{' '}
-                  <span className="text-[#c99b63] font-bold">{formState.phone}</span> протягом 15
-                  хвилин та надішле орієнтовний кошторис.
+                  Заявку на «<strong>{createdRequest.structureType}</strong>» зареєстровано. Наш
+                  технолог зв’яжеться за номером{' '}
+                  <span className="text-[#c99b63] font-bold">{createdRequest.phone}</span> протягом
+                  15 хвилин.
                 </p>
                 <button
-                  onClick={() => setIsSubmitted(false)}
+                  onClick={handleReset}
                   className="mt-4 px-6 py-2.5 rounded-lg bg-[#1e3322] text-white text-xs font-bold hover:bg-[#c99b63] transition-all"
                 >
                   Надіслати ще одну заявку
@@ -128,9 +165,15 @@ export default function ContactSection() {
                 <h3 className="text-2xl font-extrabold text-[#1e3322] text-center mb-1">
                   Залишити заявку
                 </h3>
-                <p className="text-center text-xs text-[#5e6c62] mb-6">
+                <p className="text-center text-xs text-[#5e6c62] mb-4">
                   Ми проконсультуємо щодо проекту, точних цін та термінів виготовлення
                 </p>
+
+                {errorMessage && (
+                  <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+                    ⚠️ {errorMessage}
+                  </div>
+                )}
 
                 <div>
                   <label className="block text-xs font-semibold text-[#1e3322] mb-1.5">
@@ -140,7 +183,10 @@ export default function ContactSection() {
                     type="text"
                     required
                     value={formState.name}
-                    onChange={e => setFormState({ ...formState, name: e.target.value })}
+                    onChange={e => {
+                      setFormState({ ...formState, name: e.target.value });
+                      setValidationError('');
+                    }}
                     placeholder="Як до вас звертатися?"
                     className="w-full bg-[#f9f8f5] border border-[#1e3322]/15 rounded-lg px-4 py-3 text-sm text-[#1e3322] placeholder-gray-400 focus:outline-none focus:border-[#c99b63] focus:bg-white transition-all"
                   />
@@ -154,8 +200,11 @@ export default function ContactSection() {
                     type="tel"
                     required
                     value={formState.phone}
-                    onChange={e => setFormState({ ...formState, phone: e.target.value })}
-                    placeholder="+38 (0__) ___-__-__"
+                    onChange={e => {
+                      setFormState({ ...formState, phone: e.target.value });
+                      setValidationError('');
+                    }}
+                    placeholder="+38 (097) 400-44-63"
                     className="w-full bg-[#f9f8f5] border border-[#1e3322]/15 rounded-lg px-4 py-3 text-sm text-[#1e3322] placeholder-gray-400 focus:outline-none focus:border-[#c99b63] focus:bg-white transition-all"
                   />
                 </div>
@@ -195,13 +244,16 @@ export default function ContactSection() {
 
                 <button
                   type="submit"
-                  className="w-full bg-[#c99b63] hover:bg-[#b0824b] text-white font-bold py-3.5 rounded-lg text-sm transition-all shadow-md shadow-[#c99b63]/25 hover:-translate-y-0.5 mt-2"
+                  disabled={consultationMutation.isPending}
+                  className="w-full bg-[#c99b63] hover:bg-[#b0824b] disabled:opacity-60 text-white font-bold py-3.5 rounded-lg text-sm transition-all shadow-md shadow-[#c99b63]/25 hover:-translate-y-0.5 mt-2"
                 >
-                  Отримати консультацію та 3D-ескіз
+                  {consultationMutation.isPending
+                    ? 'Надсилаємо заявку на сервер...'
+                    : 'Отримати консультацію та 3D-ескіз'}
                 </button>
 
                 <p className="text-[11px] text-[#5e6c62] text-center mt-3">
-                  🔒 Ваші дані конфіденційні та не передаються третім особам.
+                  🔒 Ваші дані конфіденційні та передаються захищеним POST-запитом.
                 </p>
               </form>
             )}

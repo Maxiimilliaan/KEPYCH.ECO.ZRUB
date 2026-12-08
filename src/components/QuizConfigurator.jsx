@@ -1,24 +1,10 @@
-import React, { useReducer, useEffect } from 'react';
-
-const basePrices = {
-  gazebo: 45000,
-  house: 145000,
-  swing: 18000,
-  custom: 55000,
-};
-
-const sizeMultipliers = {
-  compact: 1.0,
-  medium: 1.35,
-  large: 1.8,
-  custom: 2.1,
-};
-
-const woodMultipliers = {
-  spruce: 1.0,
-  pine: 1.15,
-  oak: 1.45,
-};
+import React, { useReducer, useEffect, useMemo } from 'react';
+import {
+  EXTRA_OPTIONS,
+  ROOF_CONFIG,
+  calculateDetailedEstimate,
+  formatCurrencyUAH,
+} from '../services/pricingEngine';
 
 const initialState = {
   step: 1,
@@ -26,48 +12,48 @@ const initialState = {
   size: 'compact',
   wood: 'spruce',
   roof: 'bitumen',
-  estimatedPrice: 45000,
+  extras: [],
 };
-
-function calculatePrice(type, size, wood) {
-  const base = basePrices[type] || 45000;
-  const sizeMod = sizeMultipliers[size] || 1.0;
-  const woodMod = woodMultipliers[wood] || 1.0;
-  return Math.round(base * sizeMod * woodMod);
-}
 
 function quizReducer(state, action) {
   switch (action.type) {
-    case 'SET_TYPE': {
-      const newType = action.payload;
-      const price = calculatePrice(newType, state.size, state.wood);
-      return { ...state, type: newType, estimatedPrice: price };
-    }
-    case 'SET_SIZE': {
-      const newSize = action.payload;
-      const price = calculatePrice(state.type, newSize, state.wood);
-      return { ...state, size: newSize, estimatedPrice: price };
-    }
-    case 'SET_WOOD': {
-      const newWood = action.payload;
-      const price = calculatePrice(state.type, state.size, newWood);
-      return { ...state, wood: newWood, estimatedPrice: price };
+    case 'SET_TYPE':
+      return { ...state, type: action.payload };
+    case 'SET_SIZE':
+      return { ...state, size: action.payload };
+    case 'SET_WOOD':
+      return { ...state, wood: action.payload };
+    case 'SET_ROOF':
+      return { ...state, roof: action.payload };
+    case 'TOGGLE_EXTRA': {
+      const exists = state.extras.includes(action.payload);
+      return {
+        ...state,
+        extras: exists
+          ? state.extras.filter(id => id !== action.payload)
+          : [...state.extras, action.payload],
+      };
     }
     case 'NEXT_STEP':
       return { ...state, step: Math.min(state.step + 1, 3) };
     case 'PREV_STEP':
       return { ...state, step: Math.max(state.step - 1, 1) };
+    case 'RESET':
+      return initialState;
     case 'RESTORE_STATE':
-      return { ...state, ...action.payload };
+      return {
+        ...initialState,
+        ...action.payload,
+        extras: Array.isArray(action.payload?.extras) ? action.payload.extras : [],
+      };
     default:
       return state;
   }
 }
 
-export default function QuizConfigurator({ onCompleteQuiz }) {
+export default function QuizConfigurator({ onCompleteQuiz, isSubmittingOrder = false }) {
   const [state, dispatch] = useReducer(quizReducer, initialState);
 
-  // Restore state from LocalStorage on mount
   useEffect(() => {
     try {
       const saved = localStorage.getItem('kepych_quiz_data');
@@ -80,7 +66,6 @@ export default function QuizConfigurator({ onCompleteQuiz }) {
     }
   }, []);
 
-  // Save state to LocalStorage
   useEffect(() => {
     try {
       localStorage.setItem('kepych_quiz_data', JSON.stringify(state));
@@ -89,9 +74,29 @@ export default function QuizConfigurator({ onCompleteQuiz }) {
     }
   }, [state]);
 
+  const estimate = useMemo(
+    () =>
+      calculateDetailedEstimate({
+        type: state.type,
+        size: state.size,
+        wood: state.wood,
+        roof: state.roof,
+        extras: state.extras,
+        applyQuizDiscount: true,
+      }),
+    [state.type, state.size, state.wood, state.roof, state.extras]
+  );
+
   const handleFinish = () => {
     if (onCompleteQuiz) {
-      onCompleteQuiz(state);
+      onCompleteQuiz({
+        title: `${estimate.structureLabel} (${estimate.sizeLabel})`,
+        dimensions: estimate.sizeLabel,
+        material: estimate.woodLabel,
+        roof: estimate.roofLabel,
+        coating: estimate.coating,
+        totalPrice: estimate.totalPrice,
+      });
     }
   };
 
@@ -103,14 +108,14 @@ export default function QuizConfigurator({ onCompleteQuiz }) {
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-10">
           <div className="inline-block bg-[#1A2C1F] border border-[#C99B63]/40 text-[#C99B63] text-xs font-bold px-4 py-1.5 rounded-full uppercase tracking-wider mb-3">
-            Онлайн-конфігуратор
+            Онлайн-конфігуратор • Dynamic Pricing Engine
           </div>
           <h2 className="text-2xl sm:text-4xl font-extrabold text-white mb-3">
             Швидкий розрахунок вартості зрубу
           </h2>
           <p className="text-sm sm:text-base text-gray-400 max-w-xl mx-auto leading-relaxed">
-            Дайте відповіді на 3 прості питання, і наш технолог прорахує точну вартість вашого
-            проєкту
+            Дайте відповіді на 3 прості питання — система автоматично розрахує об’єм деревини,
+            кошторис зі знижкою -5% та створить замовлення у вашому кабінеті
           </p>
         </div>
 
@@ -123,22 +128,25 @@ export default function QuizConfigurator({ onCompleteQuiz }) {
             />
           </div>
 
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div className="text-xs uppercase font-bold tracking-wider text-[#C99B63]">
               Крок {state.step} з 3
             </div>
-            <div className="text-xs font-bold text-gray-300 bg-[#121E15] px-3 py-1 rounded-full border border-[#273E2E]">
-              Попередня вартість:{' '}
-              <span className="text-[#C99B63]">
-                від {state.estimatedPrice.toLocaleString()} грн
-              </span>
+            <div className="flex items-center gap-2">
+              <div className="text-xs font-bold text-gray-300 bg-[#121E15] px-3 py-1 rounded-full border border-[#273E2E]">
+                Об’єм лісу: <span className="text-emerald-400">{estimate.timberVolume} м³</span>
+              </div>
+              <div className="text-xs font-bold text-gray-300 bg-[#121E15] px-3 py-1 rounded-full border border-[#273E2E]">
+                Разом (-5%):{' '}
+                <span className="text-[#C99B63]">{formatCurrencyUAH(estimate.totalPrice)}</span>
+              </div>
             </div>
           </div>
 
           <h3 className="text-xl sm:text-2xl font-bold text-white mb-6">
             {state.step === 1 && 'Що саме ви плануєте побудувати?'}
             {state.step === 2 && 'Оберіть бажані габаритні розміри:'}
-            {state.step === 3 && 'Оберіть матеріал та захисне покриття:'}
+            {state.step === 3 && 'Оберіть породу дерева, покрівлю та комплектацію:'}
           </h3>
 
           {/* Step 1 Options */}
@@ -248,13 +256,15 @@ export default function QuizConfigurator({ onCompleteQuiz }) {
 
               <div className="p-5 text-center bg-[#121E15] border border-[#273E2E] rounded-2xl">
                 <div className="text-[#C99B63] text-sm font-bold mb-1">
-                  Орієнтовний розрахунок сформовано!
+                  Орієнтовний термін виготовлення: {estimate.estimatedDays} робочих днів
                 </div>
                 <div className="text-2xl font-black text-white">
-                  від {state.estimatedPrice.toLocaleString()} грн
+                  {formatCurrencyUAH(estimate.totalPrice)}
                 </div>
                 <div className="text-xs text-gray-400 mt-1">
-                  Включає стіновий комплект, доставку та збирання на ділянці.
+                  З урахуванням гарантованої знижки -5% (
+                  {formatCurrencyUAH(estimate.discountAmount)}
+                  ).
                 </div>
               </div>
             </div>
@@ -301,23 +311,120 @@ export default function QuizConfigurator({ onCompleteQuiz }) {
                       <div className="text-xs text-gray-400 leading-relaxed">{opt.desc}</div>
                     </div>
                     <div className="mt-4 text-xs font-semibold text-[#2ECC71]">
-                      ✓ Антисептик Tikkurila у комплекті
+                      ✓ Антисептик у комплекті
                     </div>
                   </button>
                 ))}
               </div>
 
-              <div className="p-6 text-center bg-[#121E15] border border-[#273E2E] rounded-2xl space-y-2">
-                <div className="text-xs uppercase font-bold tracking-wider text-[#C99B63]">
-                  Фінальний кошторис розраховано
+              {/* Roof & Additional Business Options */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="bg-[#121E15] border border-[#273E2E] rounded-2xl p-4 space-y-2.5">
+                  <div className="text-xs font-bold uppercase tracking-wider text-[#C99B63]">
+                    Тип покрівлі:
+                  </div>
+                  {Object.entries(ROOF_CONFIG).map(([roofKey, roofItem]) => (
+                    <button
+                      key={roofKey}
+                      type="button"
+                      onClick={() => dispatch({ type: 'SET_ROOF', payload: roofKey })}
+                      className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs border transition-all ${
+                        state.roof === roofKey
+                          ? 'border-[#C99B63] bg-[#C99B63]/15 text-white font-bold'
+                          : 'border-[#273E2E] text-gray-300 hover:border-gray-500'
+                      }`}
+                    >
+                      <span>{roofItem.label}</span>
+                      <span className="text-[#C99B63]">
+                        {roofItem.surcharge === 0
+                          ? 'У базі'
+                          : `+${formatCurrencyUAH(roofItem.surcharge)}`}
+                      </span>
+                    </button>
+                  ))}
                 </div>
-                <div className="text-3xl font-extrabold text-white">
-                  від {state.estimatedPrice.toLocaleString()} грн
+
+                <div className="bg-[#121E15] border border-[#273E2E] rounded-2xl p-4 space-y-2">
+                  <div className="text-xs font-bold uppercase tracking-wider text-[#C99B63]">
+                    Додаткові опції під ключ:
+                  </div>
+                  {EXTRA_OPTIONS.map(extra => {
+                    const checked = state.extras.includes(extra.id);
+                    return (
+                      <label
+                        key={extra.id}
+                        className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs border cursor-pointer transition-all ${
+                          checked
+                            ? 'border-[#2ECC71] bg-[#2ECC71]/10 text-white font-semibold'
+                            : 'border-[#273E2E] text-gray-300 hover:border-gray-500'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => dispatch({ type: 'TOGGLE_EXTRA', payload: extra.id })}
+                            className="accent-[#C99B63]"
+                          />
+                          {extra.label}
+                        </span>
+                        <span className="text-[#C99B63] shrink-0">
+                          +{formatCurrencyUAH(extra.price)}
+                        </span>
+                      </label>
+                    );
+                  })}
                 </div>
-                <p className="text-xs text-gray-400">
-                  Включає повну комплектацію: стіновий комплект зі зрубу, кроквяну систему,
-                  антисептичну обробку та монтаж.
-                </p>
+              </div>
+
+              {/* Detailed Breakdown */}
+              <div className="p-6 bg-[#121E15] border border-[#C99B63]/40 rounded-2xl space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#273E2E] pb-3">
+                  <div>
+                    <div className="text-xs uppercase font-bold tracking-wider text-[#C99B63]">
+                      Детальний інженерний кошторис
+                    </div>
+                    <div className="text-sm text-gray-300">
+                      {estimate.structureLabel} • {estimate.sizeLabel} • ~{estimate.timberVolume} м³
+                      деревини
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-xs text-gray-400 line-through">
+                      {formatCurrencyUAH(estimate.subtotal)}
+                    </div>
+                    <div className="text-3xl font-extrabold text-white">
+                      {formatCurrencyUAH(estimate.totalPrice)}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs pt-1">
+                  <div className="bg-[#1A2C1F] p-2.5 rounded-xl border border-[#273E2E]">
+                    <span className="text-gray-400 block">Зруб + покрівля:</span>
+                    <span className="font-bold text-white">
+                      {formatCurrencyUAH(estimate.structurePrice + estimate.roofSurcharge)}
+                    </span>
+                  </div>
+                  <div className="bg-[#1A2C1F] p-2.5 rounded-xl border border-[#273E2E]">
+                    <span className="text-gray-400 block">Додаткові опції:</span>
+                    <span className="font-bold text-white">
+                      {formatCurrencyUAH(estimate.extrasTotal)}
+                    </span>
+                  </div>
+                  <div className="bg-[#1A2C1F] p-2.5 rounded-xl border border-[#273E2E]">
+                    <span className="text-gray-400 block">Знижка квізу (-5%):</span>
+                    <span className="font-bold text-[#2ECC71]">
+                      -{formatCurrencyUAH(estimate.discountAmount)}
+                    </span>
+                  </div>
+                  <div className="bg-[#1A2C1F] p-2.5 rounded-xl border border-[#273E2E]">
+                    <span className="text-gray-400 block">Аванс 50% / Термін:</span>
+                    <span className="font-bold text-[#C99B63]">
+                      {formatCurrencyUAH(estimate.advanceAmount)} • {estimate.estimatedDays} дн.
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
           )}
@@ -339,6 +446,7 @@ export default function QuizConfigurator({ onCompleteQuiz }) {
                 </button>
               )}
               <button
+                disabled={isSubmittingOrder}
                 onClick={() => {
                   if (state.step === 3) {
                     handleFinish();
@@ -346,9 +454,13 @@ export default function QuizConfigurator({ onCompleteQuiz }) {
                     dispatch({ type: 'NEXT_STEP' });
                   }
                 }}
-                className="flex-1 sm:flex-initial px-8 py-3 rounded-full bg-[#C99B63] text-[#121E15] text-xs sm:text-sm font-extrabold hover:bg-[#b0824b] transition-all shadow-lg shadow-[#C99B63]/25"
+                className="flex-1 sm:flex-initial px-8 py-3 rounded-full bg-[#C99B63] text-[#121E15] text-xs sm:text-sm font-extrabold hover:bg-[#b0824b] disabled:opacity-60 transition-all shadow-lg shadow-[#C99B63]/25"
               >
-                {state.step === 3 ? 'Отримати детальний кошторис' : 'Далі'}
+                {state.step === 3
+                  ? isSubmittingOrder
+                    ? 'Створюємо замовлення...'
+                    : 'Оформити кошторис у кабінеті'
+                  : 'Далі'}
               </button>
             </div>
           </div>

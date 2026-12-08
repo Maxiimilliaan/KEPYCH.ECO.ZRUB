@@ -10,7 +10,7 @@ describe('KEPYCH ECO ZRUB E2E Pricing Quiz & Authentication Flow', () => {
     cy.contains('Крок 2 з 3').should('be.visible');
     cy.contains('Далі').click();
     cy.contains('Крок 3 з 3').should('be.visible');
-    cy.contains('Отримати детальний кошторис').should('be.visible');
+    cy.contains('Оформити кошторис у кабінеті').should('be.visible');
     cy.contains('-5% на монтаж').should('be.visible');
   });
 
