@@ -98,6 +98,8 @@ npm run dev      # React SPA з Vite proxy /api -> :4000 (http://localhost:3000)
 # 5. Збирання оптимізованого продакшн-білду та перевірка якості
 npm run lint
 npm run build
+npm run test:component  # 15 специфікацій (30/30 юніт/компонент тестів Cypress)
+npm run test:coverage   # Cypress Component Tests + Istanbul Code Coverage (HTML + text)
 npm run test:e2e
 ```
 

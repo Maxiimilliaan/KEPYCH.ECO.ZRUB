@@ -8,10 +8,13 @@ export default [
     ignores: [
       'dist',
       'node_modules',
+      'coverage',
+      '.nyc_output',
       'cypress.config.js',
       'cypress/**',
       'tailwind.config.js',
       'postcss.config.js',
+      'vite.config.js',
     ],
   },
   {

@@ -1,4 +1,5 @@
 import { defineConfig } from 'cypress';
+import codeCoverageTask from '@cypress/code-coverage/task.js';
 
 export default defineConfig({
   e2e: {
@@ -8,7 +9,8 @@ export default defineConfig({
     video: false,
     screenshotOnRunFailure: true,
     setupNodeEvents(on, config) {
-      // implement node event listeners here
+      codeCoverageTask(on, config);
+      return config;
     },
   },
   component: {
@@ -16,8 +18,13 @@ export default defineConfig({
       framework: 'react',
       bundler: 'vite',
     },
-    viewportWidth: 800,
-    viewportHeight: 600,
+    viewportWidth: 1024,
+    viewportHeight: 720,
+    video: false,
     specPattern: 'cypress/component/**/*.cy.{js,jsx}',
+    setupNodeEvents(on, config) {
+      codeCoverageTask(on, config);
+      return config;
+    },
   },
 });
