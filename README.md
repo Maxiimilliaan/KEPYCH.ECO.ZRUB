@@ -76,7 +76,7 @@ KEPYCH.ECO.ZRUB/
 
 ---
 
-## 🚀 Встановлення та локальний запуск
+## 🚀 Встановлення та локальний запуск (Full-Stack: React + Node/Express)
 
 ```bash
 # 1. Клонування репозиторію
@@ -85,15 +85,31 @@ git clone https://github.com/Maxiimilliaan/KEPYCH.ECO.ZRUB.git
 # 2. Перехід у каталог проєкту
 cd KEPYCH.ECO.ZRUB
 
-# 3. Встановлення залежностей
+# 3. Встановлення залежностей (фронтенд + Express бекенд)
 npm install
 
-# 4. Запуск локального сервера розробки
-npm run dev
+# 4. Запуск одночасно Node.js/Express API (порт 4000) та React/Vite (порт 3000)
+npm run dev:full
 
-# 5. Збирання оптимізованого продакшн-білду
+# Або окремо:
+npm run server   # Node.js / Express REST API (http://localhost:4000/api/v1)
+npm run dev      # React SPA з Vite proxy /api -> :4000 (http://localhost:3000)
+
+# 5. Збирання оптимізованого продакшн-білду та перевірка якості
+npm run lint
 npm run build
+npm run test:e2e
 ```
+
+### 🔌 Node.js / Express REST API (`server/`)
+- `GET /api/v1/health` — перевірка стану сервера
+- `GET /api/v1/products`, `GET /api/v1/products/:id` — каталог із фільтрацією та сортуванням
+- `GET /api/v1/portfolio` — галерея 30 об'єктів із підрахунком категорій
+- `POST /api/v1/auth/register` — реєстрація нового клієнта (`bcryptjs` + HS256 JWT)
+- `POST /api/v1/auth/otp/request`, `POST /api/v1/auth/login`, `POST /api/v1/auth/diia`, `GET /api/v1/auth/me` — авторизація та JWT-перевірка сесії
+- `GET /api/v1/orders`, `POST /api/v1/orders`, `PATCH /api/v1/orders/:id/stage`, `POST /api/v1/orders/:id/messages` — захищені маршрути кабінету замовника з персистентністю в `server/data/db.json`
+- `GET /api/v1/cameras` — телеметрія онлайн-камер цеху (Bearer JWT)
+- `POST /api/v1/consultations`, `GET /api/v1/consultations` — заявки на консультацію та 3D-ескіз
 
 ---
 

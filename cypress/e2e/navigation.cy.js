@@ -20,9 +20,9 @@ describe('KEPYCH ECO ZRUB E2E Navigation & Core Flow', () => {
     cy.contains('Кабінет замовника (LIVE)').click();
     cy.contains('Авторизація').should('be.visible');
     cy.contains('Увійти в кабінет замовника').click();
-    cy.contains('Замовлення #ZR-8842').should('be.visible');
+    cy.contains(/Замовлення #ZR-/).should('be.visible');
     cy.contains('Live Cam #02 (1080p)').should('be.visible');
     cy.contains('Закрити панель').click();
-    cy.contains('Замовлення #ZR-8842').should('not.exist');
+    cy.contains(/Замовлення #ZR-/).should('not.exist');
   });
 });

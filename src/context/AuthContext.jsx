@@ -42,6 +42,13 @@ export function AuthProvider({ children }) {
     },
   });
 
+  const registerMutation = useMutation({
+    mutationFn: payload => authApi.register(payload),
+    onSuccess: data => {
+      handleAuthSuccess(data, true);
+    },
+  });
+
   const diiaMutation = useMutation({
     mutationFn: authApi.loginWithDiia,
     onSuccess: data => {
@@ -75,6 +82,10 @@ export function AuthProvider({ children }) {
     isLoggingIn: loginMutation.isPending,
     loginError: loginMutation.error,
     resetLoginError: loginMutation.reset,
+    register: registerMutation.mutateAsync,
+    isRegistering: registerMutation.isPending,
+    registerError: registerMutation.error,
+    resetRegisterError: registerMutation.reset,
     loginWithDiia: diiaMutation.mutateAsync,
     isDiiaLoading: diiaMutation.isPending,
     diiaError: diiaMutation.error,
