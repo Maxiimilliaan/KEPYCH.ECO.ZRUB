@@ -1,0 +1,7 @@
+{
+  "all": false,
+  "include": ["src/**/*.js", "src/**/*.jsx"],
+  "exclude": ["src/main.jsx", "src/api/mockApiAdapter.js"],
+  "reporter": ["text", "html", "json-summary", "lcov"],
+  "report-dir": "coverage"
+}

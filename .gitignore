@@ -12,6 +12,8 @@ dist
 dist-ssr
 server/data/db.json
 .env
+coverage
+.nyc_output
 *.local
 
 # Editor directories and files
