@@ -1,0 +1,17 @@
+{
+  "demoClient": {
+    "fullName": "Кепич Максим Васильович",
+    "email": "maksym.kepych@student.uzhnu.edu.ua",
+    "phone": "+380974004463",
+    "validPassword": "12345678",
+    "wrongPassword": "WrongPassword999",
+    "defaultOtp": "884210"
+  },
+  "consultation": {
+    "name": "Олександр Бойко",
+    "invalidPhone": "12345",
+    "validPhone": "+380975551234",
+    "structureType": "Лазня / Сауна зі зрубу",
+    "message": "Потрібна лазня 4x6 м зі смереки під ключ у м. Мукачево."
+  }
+}
